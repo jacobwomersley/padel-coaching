@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Padel Coach — Session Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e14;
+    --surface: #111720;
+    --surface2: #1a2233;
+    --surface3: #1f2a40;
+    --border: #2a3a55;
+    --accent: #00d4aa;
+    --accent2: #ff6b35;
+    --accent3: #4fc3f7;
+    --text: #e8edf5;
+    --text2: #8a9bbf;
+    --text3: #4a5a7a;
+    --gold: #ffd166;
+    --rad: 8px;
+    --rad2: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Barlow', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  /* ── Header ── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: 1px;
+    color: var(--text);
+  }
+  .logo span { color: var(--accent); }
+  .nav-tabs {
+    display: flex; gap: 4px;
+  }
+  .nav-tab {
+    padding: 6px 18px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    background: transparent;
+    color: var(--text2);
+  }
+  .nav-tab:hover { background: var(--surface2); color: var(--text); }
+  .nav-tab.active { background: var(--accent); color: #000; }
+
+  /* ── Layout ── */
+  .app { display: flex; height: calc(100vh - 60px); }
+
+  /* ── Left panel — Session Planner ── */
+  .planner {
+    width: 360px;
+    min-width: 360px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 20px 20px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .panel-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--text);
+    text-transform: uppercase;
+  }
+  .panel-sub { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .panel-body { padding: 16px 20px; flex: 1; overflow-y: auto; }
+  .panel-body::-webkit-scrollbar { width: 4px; }
+  .panel-body::-webkit-scrollbar-track { background: transparent; }
+  .panel-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* ── Selectors ── */
+  .field { margin-bottom: 16px; }
+  .field-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 8px;
+    display: block;
+  }
+  .pill-group { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text2);
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .pill:hover { border-color: var(--accent); color: var(--text); }
+  .pill.selected-beginner { border-color: #4fc3f7; background: rgba(79,195,247,0.12); color: #4fc3f7; }
+  .pill.selected-intermediate { border-color: var(--gold); background: rgba(255,209,102,0.12); color: var(--gold); }
+  .pill.selected-advanced { border-color: var(--accent2); background: rgba(255,107,53,0.12); color: var(--accent2); }
+  .pill.selected-shot { border-color: var(--accent); background: rgba(0,212,170,0.12); color: var(--accent); }
+
+  .generate-btn {
+    width: 100%;
+    padding: 13px;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: var(--rad);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 4px;
+  }
+  .generate-btn:hover { background: #00f0c2; transform: translateY(-1px); }
+  .generate-btn:active { transform: translateY(0); }
+
+  /* ── Right panel — Session plan ── */
+  .session-view {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px 32px;
+  }
+  .session-view::-webkit-scrollbar { width: 6px; }
+  .session-view::-webkit-scrollbar-track { background: transparent; }
+  .session-view::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .session-empty {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--text3);
+    text-align: center;
+    gap: 12px;
+  }
+  .session-empty .big-icon { font-size: 56px; opacity: 0.3; }
+  .session-empty p { font-size: 15px; max-width: 280px; line-height: 1.6; }
+
+  .session-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    gap: 16px;
+  }
+  .session-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 36px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    line-height: 1;
+  }
+  .session-meta { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .meta-tag {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .tag-beginner { background: rgba(79,195,247,0.15); color: #4fc3f7; }
+  .tag-intermediate { background: rgba(255,209,102,0.15); color: var(--gold); }
+  .tag-advanced { background: rgba(255,107,53,0.15); color: var(--accent2); }
+
+  /* ── Phase cards ── */
+  .phases { display: flex; flex-direction: column; gap: 16px; }
+  .phase-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--rad2);
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .phase-card:hover { border-color: var(--accent); }
+  .phase-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+  }
+  .phase-left { display: flex; align-items: center; gap: 12px; }
+  .phase-num {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700;
+    flex-shrink: 0;
+  }
+  .phase-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .drill-count {
+    font-size: 11px;
+    color: var(--text3);
+    margin-left: 4px;
+  }
+  .phase-toggle { color: var(--text3); font-size: 18px; transition: transform 0.2s; }
+  .phase-toggle.open { transform: rotate(180deg); }
+  .phase-body { padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .phase-body.hidden { display: none; }
+
+  /* Phase colours */
+  .phase-warmup .phase-num { background: rgba(79,195,247,0.2); color: #4fc3f7; }
+  .phase-warmup .phase-name { color: #4fc3f7; }
+  .phase-assess .phase-num { background: rgba(255,209,102,0.2); color: var(--gold); }
+  .phase-assess .phase-name { color: var(--gold); }
+  .phase-prog1 .phase-num { background: rgba(0,212,170,0.2); color: var(--accent); }
+  .phase-prog1 .phase-name { color: var(--accent); }
+  .phase-prog2 .phase-num { background: rgba(255,107,53,0.2); color: var(--accent2); }
+  .phase-prog2 .phase-name { color: var(--accent2); }
+  .phase-conditioned .phase-num { background: rgba(186,104,200,0.2); color: #ce93d8; }
+  .phase-conditioned .phase-name { color: #ce93d8; }
+
+  /* ── Drill cards ── */
+  .drill-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--rad);
+    padding: 14px 16px;
+    position: relative;
+    transition: border-color 0.15s;
+  }
+  .drill-card:hover { border-color: var(--accent); }
+  .drill-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .drill-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .drill-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+  .drill-tag {
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+  .drill-desc {
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.6;
+  }
+  .no-drills {
+    font-size: 13px;
+    color: var(--text3);
+    font-style: italic;
+    padding: 6px 0;
+  }
+
+  /* ── Database view ── */
+  .db-view { flex: 1; overflow-y: auto; padding: 28px 32px; }
+  .db-view::-webkit-scrollbar { width: 6px; }
+  .db-view::-webkit-scrollbar-track { background: transparent; }
+  .db-view::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  .db-view.hidden { display: none; }
+  .session-view.hidden { display: none; }
+
+  .db-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .db-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .db-controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .search-box {
+    padding: 8px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--rad);
+    color: var(--text);
+    font-size: 13px;
+    font-family: 'Barlow', sans-serif;
+    width: 200px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-box:focus { border-color: var(--accent); }
+  .search-box::placeholder { color: var(--text3); }
+  .filter-select {
+    padding: 8px 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--rad);
+    color: var(--text);
+    font-size: 13px;
+    font-family: 'Barlow', sans-serif;
+    outline: none;
+    cursor: pointer;
+  }
+  .add-btn {
+    padding: 8px 18px;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: var(--rad);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .add-btn:hover { background: #00f0c2; }
+
+  .db-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 14px;
+  }
+  .db-drill-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--rad2);
+    padding: 18px;
+    transition: border-color 0.2s, transform 0.15s;
+    position: relative;
+  }
+  .db-drill-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .db-drill-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+  .db-drill-desc {
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.65;
+    margin-bottom: 12px;
+  }
+  .db-drill-footer {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .db-drill-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+  .db-drill-actions { display: flex; gap: 6px; }
+  .icon-btn {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text2);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    transition: all 0.15s;
+  }
+  .icon-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+  .icon-btn.del:hover { border-color: #ef5350; color: #ef5350; }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 200;
+    backdrop-filter: blur(4px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--rad2);
+    padding: 28px;
+    width: 100%;
+    max-width: 560px;
+    max-height: 90vh;
+    overflow-y: auto;
+    transform: translateY(16px);
+    transition: transform 0.2s;
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 20px;
+    color: var(--accent);
+  }
+  .form-field { margin-bottom: 16px; }
+  .form-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 6px;
+  }
+  .form-input, .form-textarea, .form-select {
+    width: 100%;
+    padding: 10px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--rad);
+    color: var(--text);
+    font-family: 'Barlow', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-input:focus, .form-textarea:focus { border-color: var(--accent); }
+  .form-textarea { min-height: 90px; resize: vertical; line-height: 1.5; }
+  .checkbox-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .check-pill {
+    padding: 5px 12px;
+    border-radius: 16px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text2);
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .check-pill:hover { border-color: var(--accent); color: var(--text); }
+  .check-pill.checked { border-color: var(--accent); background: rgba(0,212,170,0.15); color: var(--accent); }
+  .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; }
+  .btn-cancel {
+    padding: 10px 20px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--rad);
+    color: var(--text2);
+    font-family: 'Barlow', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-cancel:hover { border-color: var(--text2); color: var(--text); }
+  .btn-save {
+    padding: 10px 24px;
+    background: var(--accent);
+    border: none;
+    border-radius: var(--rad);
+    color: #000;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-save:hover { background: #00f0c2; }
+
+  /* ── Tag colour map ── */
+  .tag-beg { background: rgba(79,195,247,0.15); color: #4fc3f7; }
+  .tag-int { background: rgba(255,209,102,0.15); color: var(--gold); }
+  .tag-adv { background: rgba(255,107,53,0.15); color: var(--accent2); }
+  .tag-shot { background: rgba(0,212,170,0.12); color: var(--accent); }
+  .tag-phase { background: rgba(186,104,200,0.15); color: #ce93d8; }
+
+  .db-count { font-size: 13px; color: var(--text3); margin-bottom: 16px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">PADEL <span>COACH</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('planner')">Session Planner</button>
+    <button class="nav-tab" onclick="switchTab('database')">Drill Database</button>
+  </div>
+</header>
+
+<div class="app">
+  <!-- ═══ LEFT: Planner Controls ═══ -->
+  <div class="planner">
+    <div class="panel-header">
+      <div class="panel-title">Build Session</div>
+      <div class="panel-sub">Select level + shot to generate your session plan</div>
+    </div>
+    <div class="panel-body">
+      <div class="field">
+        <span class="field-label">Level</span>
+        <div class="pill-group" id="level-pills">
+          <div class="pill" data-level="beginner" onclick="selectLevel(this)">Beginner</div>
+          <div class="pill" data-level="intermediate" onclick="selectLevel(this)">Intermediate</div>
+          <div class="pill" data-level="advanced" onclick="selectLevel(this)">Advanced</div>
+        </div>
+      </div>
+      <div class="field">
+        <span class="field-label">Shot Focus</span>
+        <div class="pill-group" id="shot-pills">
+          <div class="pill" data-shot="lob" onclick="selectShot(this)">Lob</div>
+          <div class="pill" data-shot="chiquita" onclick="selectShot(this)">Chiquita</div>
+          <div class="pill" data-shot="volleys" onclick="selectShot(this)">Volleys</div>
+          <div class="pill" data-shot="backglass" onclick="selectShot(this)">Backglass</div>
+          <div class="pill" data-shot="doubleglass" onclick="selectShot(this)">Double Glass</div>
+          <div class="pill" data-shot="bandeja" onclick="selectShot(this)">Bandeja</div>
+          <div class="pill" data-shot="vibora" onclick="selectShot(this)">Víbora</div>
+          <div class="pill" data-shot="flatsmash" onclick="selectShot(this)">Flat Smash</div>
+          <div class="pill" data-shot="kicksmash" onclick="selectShot(this)">Kick Smash</div>
+          <div class="pill" data-shot="popout" onclick="selectShot(this)">Pop Out</div>
+          <div class="pill" data-shot="bajada" onclick="selectShot(this)">Bajada</div>
+        </div>
+      </div>
+      <button class="generate-btn" onclick="generateSession()">Generate Session Plan</button>
+    </div>
+  </div>
+
+  <!-- ═══ RIGHT: Session Plan view ═══ -->
+  <div class="session-view" id="session-view">
+    <div class="session-empty" id="session-empty">
+      <div class="big-icon">🎾</div>
+      <p>Select a level and shot focus, then hit <strong>Generate Session Plan</strong></p>
+    </div>
+    <div id="session-content" style="display:none">
+      <div class="session-header">
+        <div>
+          <div class="session-title" id="session-title"></div>
+          <div class="session-meta" id="session-meta"></div>
+        </div>
+      </div>
+      <div class="phases" id="phases-container"></div>
+    </div>
+  </div>
+
+  <!-- ═══ RIGHT: Database view ═══ -->
+  <div class="db-view hidden" id="db-view">
+    <div class="db-top">
+      <div class="db-title">Drill Database</div>
+      <div class="db-controls">
+        <input class="search-box" type="text" placeholder="Search drills…" id="db-search" oninput="renderDB()">
+        <select class="filter-select" id="db-filter-level" onchange="renderDB()">
+          <option value="">All levels</option>
+          <option value="beginner">Beginner</option>
+          <option value="intermediate">Intermediate</option>
+          <option value="advanced">Advanced</option>
+        </select>
+        <select class="filter-select" id="db-filter-shot" onchange="renderDB()">
+          <option value="">All shots</option>
+          <option value="lob">Lob</option>
+          <option value="chiquita">Chiquita</option>
+          <option value="volleys">Volleys</option>
+          <option value="backglass">Backglass</option>
+          <option value="doubleglass">Double Glass</option>
+          <option value="bandeja">Bandeja</option>
+          <option value="vibora">Víbora</option>
+          <option value="flatsmash">Flat Smash</option>
+          <option value="kicksmash">Kick Smash</option>
+          <option value="popout">Pop Out</option>
+          <option value="bajada">Bajada</option>
+        </select>
+        <select class="filter-select" id="db-filter-phase" onchange="renderDB()">
+          <option value="">All phases</option>
+          <option value="warmup">Warm-up</option>
+          <option value="assess">Initial Drill & Assess</option>
+          <option value="prog1">Progression 1</option>
+          <option value="prog2">Progression 2</option>
+          <option value="conditioned">Conditioned Point</option>
+        </select>
+        <button class="add-btn" onclick="openModal()">+ Add Drill</button>
+      </div>
+    </div>
+    <div class="db-count" id="db-count"></div>
+    <div class="db-grid" id="db-grid"></div>
+  </div>
+</div>
+
+<!-- ═══ Add Drill Modal ═══ -->
+<div class="modal-overlay" id="modal" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Add New Drill</div>
+    <input type="hidden" id="edit-id">
+    <div class="form-field">
+      <label class="form-label">Drill Name *</label>
+      <input class="form-input" id="f-name" placeholder="e.g. Cross-court lob rally">
+    </div>
+    <div class="form-field">
+      <label class="form-label">Description *</label>
+      <textarea class="form-textarea" id="f-desc" placeholder="Describe the drill setup, execution, coaching points…"></textarea>
+    </div>
+    <div class="form-field">
+      <label class="form-label">Session Phase(s)</label>
+      <div class="checkbox-grid" id="phase-checks"></div>
+    </div>
+    <div class="form-field">
+      <label class="form-label">Level(s)</label>
+      <div class="checkbox-grid" id="level-checks"></div>
+    </div>
+    <div class="form-field">
+      <label class="form-label">Shot(s)</label>
+      <div class="checkbox-grid" id="shot-checks"></div>
+    </div>
+    <div class="form-footer" id="modal-footer" style="display:flex;gap:10px;justify-content:flex-end;margin-top:24px;">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="saveDrill()">Save Drill</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════
+const PHASES = [
+  { id:'warmup',     label:'Warm-up',              num:'1', cls:'phase-warmup' },
+  { id:'assess',     label:'Initial Drill & Assess', num:'2', cls:'phase-assess' },
+  { id:'prog1',      label:'Progression 1',         num:'3', cls:'phase-prog1' },
+  { id:'prog2',      label:'Progression 2',         num:'4', cls:'phase-prog2' },
+  { id:'conditioned',label:'Conditioned Point',     num:'5', cls:'phase-conditioned' },
+];
+const LEVELS = ['beginner','intermediate','advanced'];
+const SHOTS = ['lob','chiquita','volleys','backglass','doubleglass','bandeja','vibora','flatsmash','kicksmash','popout','bajada'];
+const SHOT_LABELS = {lob:'Lob',chiquita:'Chiquita',volleys:'Volleys',backglass:'Backglass',doubleglass:'Double Glass',bandeja:'Bandeja',vibora:'Víbora',flatsmash:'Flat Smash',kicksmash:'Kick Smash',popout:'Pop Out',bajada:'Bajada'};
+
+// ── Starter drills ──────────────────────────────────────────
+let drills = [
+  {id:1, name:'Cooperative Rally Warm-up', desc:'Pairs rally cooperatively cross-court keeping the ball in play. Focus on footwork, preparation and soft hands. No winners, just quality contact.', phases:['warmup'], levels:['beginner','intermediate','advanced'], shots:['lob','chiquita','volleys']},
+  {id:2, name:'Shadow Movement Warm-up', desc:'Coach calls out positions (net, mid, back). Players shadow movement to each zone with a split-step. No ball — pure footwork activation.', phases:['warmup'], levels:['beginner','intermediate'], shots:[]},
+  {id:3, name:'Lob Feed & Catch', desc:'Coach feeds balls from the net to the back pair. Players practice the lob shape and trajectory — no pressure, just technique. Coach gives feedback on contact point and follow-through.', phases:['warmup','assess'], levels:['beginner'], shots:['lob']},
+  {id:4, name:'Lob from Defensive Position', desc:'Feeder sends an attacking ball to the back corner. Players must recover, set body position and play a quality lob. Focus on height and depth to the back wall.', phases:['assess','prog1'], levels:['beginner','intermediate'], shots:['lob','backglass']},
+  {id:5, name:'Lob vs Net Attack', desc:'Back pair must use the lob to get out of the back. Net pair can volley or let the ball bounce. Point played out once the lob lands — who can hold the net?', phases:['prog1','prog2','conditioned'], levels:['intermediate','advanced'], shots:['lob','volleys']},
+  {id:6, name:'Chiquita Initiation', desc:'Players take up a mid-court position. Coach feeds a mid-height ball to the forehand. Players practise the chiquita shape — low, fast and skimming the net.', phases:['assess','prog1'], levels:['intermediate','advanced'], shots:['chiquita']},
+  {id:7, name:'Chiquita Duel', desc:'Both pairs start at mid-court. Any ball above knee height must be attacked. Goal is to force errors with quick chiquitas. First to 11.', phases:['prog2','conditioned'], levels:['advanced'], shots:['chiquita','volleys']},
+  {id:8, name:'Volley Accuracy Targets', desc:'Place cones in the back corners and down the middle. Players at net try to direct volleys onto targets from coach feeds. Develops punch and placement.', phases:['assess','prog1'], levels:['beginner','intermediate'], shots:['volleys']},
+  {id:9, name:'Backglass Technique Feed', desc:'Coach feeds ball to back wall. Player lets it come off the glass and shapes a recovery — lob, chiquita or defensive drive. Focus on reading the pace off the glass.', phases:['warmup','assess'], levels:['beginner','intermediate'], shots:['backglass','lob']},
+  {id:10, name:'Double Glass Rally', desc:'Pairs play cooperatively with the rule that one shot per rally must use the double glass. Forces players to stay deep and read the corner angles.', phases:['prog1','prog2'], levels:['intermediate','advanced'], shots:['doubleglass','backglass']},
+  {id:11, name:'Bandeja Introduction', desc:'Coach feeds a high ball from the net side. Player practises the bandeja shape — staying in control, keeping the ball in the back third. No rushing the shot.', phases:['assess','prog1'], levels:['intermediate'], shots:['bandeja']},
+  {id:12, name:'Bandeja vs Vibora Decision', desc:'Coach feeds overhead balls varying height. Player must decide: bandeja (control, stay in) or vibora (attack, look for out). Verbalise the decision before hitting.', phases:['prog1','prog2'], levels:['advanced'], shots:['bandeja','vibora']},
+  {id:13, name:'Smash Placement Game', desc:'Net player gets fed a lob. Must direct flat smash to one of three zones. Defenders try to read and retrieve. First team to 7 points.', phases:['prog2','conditioned'], levels:['intermediate','advanced'], shots:['flatsmash','kicksmash']},
+  {id:14, name:'Kick Smash to Back Wall', desc:'Coach feeds a deep lob. Player must kick smash to force the ball over the back wall. Defenders score a point for retrieving after the bounce.', phases:['prog1','prog2'], levels:['advanced'], shots:['kicksmash','popout']},
+  {id:15, name:'Pop Out Reading Drill', desc:'Back pair plays a kick smash or bandeja. Front pair must read if ball will pop out and position to volley, or defend if it drops short. Reactive decision-making.', phases:['prog2','conditioned'], levels:['advanced'], shots:['popout','kicksmash','bandeja']},
+  {id:16, name:'Bajada Technique Session', desc:'Coach feeds ball off back glass. Player reads the trajectory and times the bajada — hitting the ball as it drops after bouncing off the glass, driving it low.', phases:['assess','prog1'], levels:['advanced'], shots:['bajada','backglass']},
+  {id:17, name:'Conditioned Point — Lob Only Back', desc:'Back pair may only play lobs. Net pair plays normally. Forces the back pair to commit to the lob as an escape strategy. Play sets to 11.', phases:['conditioned'], levels:['beginner','intermediate'], shots:['lob']},
+  {id:18, name:'Free Point with Shot Focus', desc:'Normal point play but coach calls out the target shot. Any team that uses the focus shot successfully gets a bonus point. Encourages risk-taking in a competitive context.', phases:['conditioned'], levels:['intermediate','advanced'], shots:['lob','chiquita','volleys','backglass','doubleglass','bandeja','vibora','flatsmash','kicksmash','popout','bajada']},
+];
+let nextId = 19;
+
+// ══════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════
+let selectedLevel = null;
+let selectedShot  = null;
+
+// ══════════════════════════════════════════
+// TABS
+// ══════════════════════════════════════════
+function switchTab(tab) {
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  if (tab === 'planner') {
+    document.getElementById('session-view').classList.remove('hidden');
+    document.getElementById('db-view').classList.add('hidden');
+  } else {
+    document.getElementById('session-view').classList.add('hidden');
+    document.getElementById('db-view').classList.remove('hidden');
+    renderDB();
+  }
+}
+
+// ══════════════════════════════════════════
+// PLANNER
+// ══════════════════════════════════════════
+function selectLevel(el) {
+  document.querySelectorAll('#level-pills .pill').forEach(p => p.className = 'pill');
+  selectedLevel = el.dataset.level;
+  el.className = `pill selected-${selectedLevel}`;
+}
+function selectShot(el) {
+  document.querySelectorAll('#shot-pills .pill').forEach(p => p.className = 'pill');
+  selectedShot = el.dataset.shot;
+  el.className = 'pill selected-shot';
+}
+
+function generateSession() {
+  if (!selectedLevel || !selectedShot) {
+    alert('Please select both a level and a shot focus.');
+    return;
+  }
+  document.getElementById('session-empty').style.display = 'none';
+  document.getElementById('session-content').style.display = 'block';
+
+  const shotLabel = SHOT_LABELS[selectedShot];
+  const levelLabel = selectedLevel.charAt(0).toUpperCase() + selectedLevel.slice(1);
+  document.getElementById('session-title').textContent = shotLabel + ' Session';
+  document.getElementById('session-meta').innerHTML =
+    `<span class="meta-tag tag-${selectedLevel}">${levelLabel}</span>
+     <span class="meta-tag" style="background:rgba(0,212,170,0.12);color:var(--accent)">${shotLabel}</span>`;
+
+  const container = document.getElementById('phases-container');
+  container.innerHTML = '';
+
+  PHASES.forEach(phase => {
+    // Get drills matching this phase + level + shot
+    const matching = drills.filter(d =>
+      d.phases.includes(phase.id) &&
+      d.levels.includes(selectedLevel) &&
+      (d.shots.length === 0 || d.shots.includes(selectedShot))
+    );
+
+    const card = document.createElement('div');
+    card.className = `phase-card ${phase.cls}`;
+
+    const head = document.createElement('div');
+    head.className = 'phase-head';
+    head.innerHTML = `
+      <div class="phase-left">
+        <div class="phase-num">${phase.num}</div>
+        <div class="phase-name">${phase.label}</div>
+        <span class="drill-count">${matching.length} drill${matching.length !== 1 ? 's' : ''}</span>
+      </div>
+      <div class="phase-toggle open">▾</div>`;
+    head.onclick = () => {
+      const body = card.querySelector('.phase-body');
+      const tog = head.querySelector('.phase-toggle');
+      body.classList.toggle('hidden');
+      tog.classList.toggle('open');
+    };
+
+    const body = document.createElement('div');
+    body.className = 'phase-body';
+
+    if (matching.length === 0) {
+      body.innerHTML = `<div class="no-drills">No drills in the database yet for this combination. Add some in the Drill Database!</div>`;
+    } else {
+      matching.forEach(d => {
+        const dc = document.createElement('div');
+        dc.className = 'drill-card';
+        const levelTags = d.levels.map(l =>
+          `<span class="drill-tag tag-${l==='beginner'?'beg':l==='intermediate'?'int':'adv'}">${l.substring(0,3).toUpperCase()}</span>`).join('');
+        dc.innerHTML = `
+          <div class="drill-card-top">
+            <div class="drill-name">${d.name}</div>
+            <div class="drill-tags">${levelTags}</div>
+          </div>
+          <div class="drill-desc">${d.desc}</div>`;
+        body.appendChild(dc);
+      });
+    }
+
+    card.appendChild(head);
+    card.appendChild(body);
+    container.appendChild(card);
+  });
+}
+
+// ══════════════════════════════════════════
+// DATABASE
+// ══════════════════════════════════════════
+function renderDB() {
+  const search = document.getElementById('db-search').value.toLowerCase();
+  const filterLevel = document.getElementById('db-filter-level').value;
+  const filterShot  = document.getElementById('db-filter-shot').value;
+  const filterPhase = document.getElementById('db-filter-phase').value;
+
+  let filtered = drills.filter(d => {
+    const matchSearch = !search ||
+      d.name.toLowerCase().includes(search) ||
+      d.desc.toLowerCase().includes(search);
+    const matchLevel  = !filterLevel  || d.levels.includes(filterLevel);
+    const matchShot   = !filterShot   || d.shots.includes(filterShot);
+    const matchPhase  = !filterPhase  || d.phases.includes(filterPhase);
+    return matchSearch && matchLevel && matchShot && matchPhase;
+  });
+
+  document.getElementById('db-count').textContent =
+    `Showing ${filtered.length} of ${drills.length} drills`;
+
+  const grid = document.getElementById('db-grid');
+  grid.innerHTML = '';
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div style="color:var(--text3);font-size:14px;grid-column:1/-1;padding:20px 0">No drills match your filters.</div>`;
+    return;
+  }
+
+  filtered.forEach(d => {
+    const el = document.createElement('div');
+    el.className = 'db-drill-card';
+
+    const levelTags = d.levels.map(l =>
+      `<span class="drill-tag tag-${l==='beginner'?'beg':l==='intermediate'?'int':'adv'}">${l.charAt(0).toUpperCase()+l.slice(1)}</span>`
+    ).join('');
+    const shotTags = d.shots.map(s =>
+      `<span class="drill-tag tag-shot">${SHOT_LABELS[s]||s}</span>`
+    ).join('');
+    const phaseTags = d.phases.map(p => {
+      const ph = PHASES.find(x=>x.id===p);
+      return `<span class="drill-tag tag-phase">${ph?ph.label:p}</span>`;
+    }).join('');
+
+    el.innerHTML = `
+      <div class="db-drill-name">${d.name}</div>
+      <div class="db-drill-desc">${d.desc}</div>
+      <div class="db-drill-footer">
+        <div class="db-drill-tags">${levelTags}${shotTags}</div>
+        <div class="db-drill-actions">
+          <button class="icon-btn" title="Edit" onclick="editDrill(${d.id})">✏</button>
+          <button class="icon-btn del" title="Delete" onclick="deleteDrill(${d.id})">✕</button>
+        </div>
+      </div>
+      <div style="margin-top:8px">${phaseTags}</div>`;
+    grid.appendChild(el);
+  });
+}
+
+function deleteDrill(id) {
+  if (!confirm('Delete this drill?')) return;
+  drills = drills.filter(d => d.id !== id);
+  renderDB();
+}
+
+// ══════════════════════════════════════════
+// MODAL
+// ══════════════════════════════════════════
+function buildModalChecks() {
+  // Phases
+  const pc = document.getElementById('phase-checks');
+  pc.innerHTML = '';
+  PHASES.forEach(p => {
+    const el = document.createElement('span');
+    el.className = 'check-pill';
+    el.textContent = p.label;
+    el.dataset.val = p.id;
+    el.onclick = () => el.classList.toggle('checked');
+    pc.appendChild(el);
+  });
+  // Levels
+  const lc = document.getElementById('level-checks');
+  lc.innerHTML = '';
+  LEVELS.forEach(l => {
+    const el = document.createElement('span');
+    el.className = 'check-pill';
+    el.textContent = l.charAt(0).toUpperCase()+l.slice(1);
+    el.dataset.val = l;
+    el.onclick = () => el.classList.toggle('checked');
+    lc.appendChild(el);
+  });
+  // Shots
+  const sc2 = document.getElementById('shot-checks');
+  sc2.innerHTML = '';
+  SHOTS.forEach(s => {
+    const el = document.createElement('span');
+    el.className = 'check-pill';
+    el.textContent = SHOT_LABELS[s];
+    el.dataset.val = s;
+    el.onclick = () => el.classList.toggle('checked');
+    sc2.appendChild(el);
+  });
+}
+
+function openModal() {
+  document.getElementById('modal-title').textContent = 'Add New Drill';
+  document.getElementById('edit-id').value = '';
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-desc').value = '';
+  buildModalChecks();
+  document.getElementById('modal').classList.add('open');
+}
+
+function editDrill(id) {
+  const d = drills.find(x => x.id === id);
+  if (!d) return;
+  document.getElementById('modal-title').textContent = 'Edit Drill';
+  document.getElementById('edit-id').value = id;
+  document.getElementById('f-name').value = d.name;
+  document.getElementById('f-desc').value = d.desc;
+  buildModalChecks();
+  // Pre-check existing values
+  document.querySelectorAll('#phase-checks .check-pill').forEach(el => {
+    if (d.phases.includes(el.dataset.val)) el.classList.add('checked');
+  });
+  document.querySelectorAll('#level-checks .check-pill').forEach(el => {
+    if (d.levels.includes(el.dataset.val)) el.classList.add('checked');
+  });
+  document.querySelectorAll('#shot-checks .check-pill').forEach(el => {
+    if (d.shots.includes(el.dataset.val)) el.classList.add('checked');
+  });
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+}
+function closeModalOutside(e) {
+  if (e.target === document.getElementById('modal')) closeModal();
+}
+
+function saveDrill() {
+  const name = document.getElementById('f-name').value.trim();
+  const desc = document.getElementById('f-desc').value.trim();
+  if (!name || !desc) { alert('Please enter a name and description.'); return; }
+
+  const phases = [...document.querySelectorAll('#phase-checks .check-pill.checked')].map(el=>el.dataset.val);
+  const levels = [...document.querySelectorAll('#level-checks .check-pill.checked')].map(el=>el.dataset.val);
+  const shots  = [...document.querySelectorAll('#shot-checks .check-pill.checked')].map(el=>el.dataset.val);
+
+  const editId = document.getElementById('edit-id').value;
+  if (editId) {
+    const idx = drills.findIndex(d => d.id === parseInt(editId));
+    if (idx > -1) drills[idx] = { id: parseInt(editId), name, desc, phases, levels, shots };
+  } else {
+    drills.push({ id: nextId++, name, desc, phases, levels, shots });
+  }
+  closeModal();
+  renderDB();
+}
+
+// Init
+renderDB();
+</script>
+</body>
+</html>
